@@ -165,7 +165,7 @@ class _CardExtractor(HTMLParser):
 
 def _detect_source(sender: str, subject: str, body: str) -> str:
     hay = f"{sender} {subject} {body[:500]}".lower()
-    for name in ("glassdoor", "linkedin", "naukri", "indeed", "internshala", "wellfound"):
+    for name in ("glassdoor", "linkedin", "naukri", "indeed", "internshala", "wellfound", "foundit", "hirist", "instahyre"):
         if name in hay:
             return name
     return "email"
