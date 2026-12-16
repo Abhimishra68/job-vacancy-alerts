@@ -17,6 +17,11 @@ _MONTHLY_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+_RUPEE_K_TO_L_PATTERN = re.compile(
+    r"(?:₹|rs\.?)\s*(\d+(?:\.\d+)?)\s*K\b\s*[-–to]+\s*(?:₹|rs\.?)?\s*(\d+(?:\.\d+)?)\s*L\b",
+    re.IGNORECASE,
+)
+
 _RUPEE_L_PATTERN = re.compile(
     r"(?:₹|rs\.?)\s*(\d+(?:\.\d+)?)\s*L\b(?:\s*[-–to]+\s*(?:₹|rs\.?)?\s*(\d+(?:\.\d+)?)\s*L\b)?",
     re.IGNORECASE,
@@ -74,6 +79,17 @@ def parse_monthly_salary_inr(text: Optional[str]) -> Optional[SalaryRange]:
             min_monthly_inr=min(low_mo, high_mo),
             max_monthly_inr=max(low_mo, high_mo),
             raw_text=m_month.group(0).strip(),
+        )
+
+    m_k_to_l = _RUPEE_K_TO_L_PATTERN.search(clean)
+    if m_k_to_l:
+        # Glassdoor monthly ranges like "₹50K - ₹1L" or "₹25K - ₹2L" mean 50k..100k / month
+        low_mo = int(round(float(m_k_to_l.group(1)) * 1000))
+        high_mo = int(round(float(m_k_to_l.group(2)) * 100_000))
+        return SalaryRange(
+            min_monthly_inr=min(low_mo, high_mo),
+            max_monthly_inr=max(low_mo, high_mo),
+            raw_text=m_k_to_l.group(0).strip(),
         )
 
     m_rl = _RUPEE_L_PATTERN.search(clean)

@@ -1,6 +1,18 @@
 from datetime import datetime, timedelta, timezone
+from email.header import decode_header
 import imaplib
+import re
 from src.security import sanitize_text
+
+
+def _decode_mime_header(raw_header: str) -> str:
+    parts: list[str] = []
+    for chunk, charset in decode_header(raw_header):
+        if isinstance(chunk, bytes):
+            parts.append(chunk.decode(charset or "utf-8", errors="ignore"))
+        else:
+            parts.append(chunk)
+    return " ".join("".join(parts).split())
 
 
 JOB_ALERT_SENDERS = (
@@ -63,16 +75,16 @@ def fetch_job_emails_from_gmail(
                     if not isinstance(item, tuple):
                         continue
                     meta = item[0].decode("utf-8", errors="ignore")
-                    header_txt = item[1].decode("utf-8", errors="ignore").lower()
+                    raw_hdr = item[1].decode("utf-8", errors="ignore")
+                    header_txt = _decode_mime_header(raw_hdr).lower()
                     uid_val = ""
-                    for token in meta.split():
-                        if token.isdigit():
-                            uid_val = token
-                    # Parse explicit UID token if present
-                    import re
                     m_uid = re.search(r"UID\s+(\d+)", meta)
                     if m_uid:
                         uid_val = m_uid.group(1)
+                    else:
+                        for token in meta.split():
+                            if token.isdigit():
+                                uid_val = token
                     is_job_sender = any(s in header_txt for s in JOB_ALERT_SENDERS)
                     is_job_subject = any(
                         kw in header_txt

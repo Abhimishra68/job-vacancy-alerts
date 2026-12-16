@@ -2,7 +2,8 @@ name: 24x7 Job Vacancy Alerts
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    # Off-peak staggered 10-min schedule avoids GitHub Actions :00/:05/:15/:30/:45 queue drops
+    - cron: "3,13,23,33,43,53 * * * *"
   push:
     branches: [main]
   workflow_dispatch:
@@ -42,7 +43,7 @@ jobs:
         if: github.event_name != 'schedule'
         run: python -m pytest -v
 
-      - name: Check real-time feeds & Gmail for matching Ahmedabad/Gandhinagar vacancies (>= 25k/mo)
+      - name: Check real-time feeds & Gmail for matching Ahmedabad/Gandhinagar/Remote vacancies (>= 25k/mo)
         if: github.repository == 'Abhimishra68/job-vacancy-alerts' && github.ref == 'refs/heads/main'
         env:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
@@ -50,7 +51,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           MIN_MONTHLY_SALARY_INR: "25000"
-          TARGET_LOCATIONS: "ahmedabad,gandhinagar,gift city"
+          TARGET_LOCATIONS: "ahmedabad,gandhinagar,gift city,remote"
           ATS_CONFIG_PATH: "ats_boards.json"
           INPUT_DAYS: ${{ github.event.inputs.days }}
         run: |
@@ -68,5 +69,6 @@ jobs:
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git add state/seen_jobs.json
             git commit -m "chore(state): update seen job alerts watermark"
+            git pull --rebase origin main || true
             git push
           fi

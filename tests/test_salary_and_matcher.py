@@ -131,3 +131,43 @@ def test_parses_glassdoor_shorthand_k_and_l_without_month_or_lpa():
         Vacancy("Flutter Developer", "Co", "Ahmedabad", "₹1.8L - ₹2.4L (Glassdoor Est.)", "https://x.com/2", "glassdoor")
     ).matched is False
 
+
+def test_parses_mixed_k_to_l_monthly_range_and_matches_diacritics_and_remote():
+    mixed = parse_monthly_salary_inr("₹50K - ₹1L (Employer Est.)")
+    assert mixed is not None
+    assert mixed.min_monthly_inr == 50000
+    assert mixed.max_monthly_inr == 100000
+
+    # Company 'SalesUP' must not trigger 'sales' title exclusion; Remote must match
+    remote_fs = Vacancy(
+        title="Software Engineer - Full Stack",
+        company="SalesUP",
+        location="Remote",
+        salary_text="₹30K - ₹40K",
+        apply_url="https://www.glassdoor.co.in/partner/jobListing.htm?jobListingId=900111",
+        source="glassdoor",
+    )
+    assert evaluate_vacancy(remote_fs).matched is True
+
+    # Glassdoor spells Gandhinagar with Unicode macrons: Gāndhīnagar
+    macron_loc = Vacancy(
+        title="Software Developers (Next.js, Node.js)",
+        company="Learn2Code",
+        location="Gāndhīnagar, Gujarat",
+        salary_text=None,
+        apply_url="https://www.glassdoor.co.in/partner/jobListing.htm?jobListingId=900112",
+        source="glassdoor",
+    )
+    assert evaluate_vacancy(macron_loc).matched is True
+
+    # Foreign US/USD listings must still be rejected
+    us_job = Vacancy(
+        title="Full Stack Developer",
+        company="Deloitte",
+        location="Mechanicsburg, PA",
+        salary_text="$79K - $1L",
+        apply_url="https://www.glassdoor.co.in/partner/jobListing.htm?jobListingId=900113",
+        source="glassdoor",
+    )
+    assert evaluate_vacancy(us_job).matched is False
+

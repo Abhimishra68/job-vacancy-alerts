@@ -156,11 +156,27 @@ def main() -> None:
         store.advance_uid(uid)
     store.save()
 
+    reasons_counts: dict[str, int] = {}
+    for _, reason in summary["rejected"]:
+        low_r = reason.lower()
+        if "location" in low_r or "non-india" in low_r:
+            bucket = "location"
+        elif "excluded title" in low_r:
+            bucket = "excluded_title"
+        elif "experience" in low_r:
+            bucket = "experience"
+        elif "salary" in low_r:
+            bucket = "salary"
+        else:
+            bucket = "role"
+        reasons_counts[bucket] = reasons_counts.get(bucket, 0) + 1
+    breakdown = ", ".join(f"{k}={v}" for k, v in sorted(reasons_counts.items())) or "none"
+
     print(
         f"Realtime cards: {len(realtime_vacancies)} | Emails scanned: {len(raw_emails)} | "
         f"Total cards parsed: {summary['total_parsed']} | Matched & sent: {summary['matched_sent']} | "
         f"Duplicates skipped: {summary['skipped_duplicate']} | "
-        f"Rejected (location/role/salary<25k): {summary['rejected_count']} | last_uid={store.last_uid}"
+        f"Rejected: {summary['rejected_count']} ({breakdown}) | last_uid={store.last_uid}"
     )
 
 

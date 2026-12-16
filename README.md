@@ -1,6 +1,6 @@
 # 24/7 First-Mover Job Vacancy Alerts (Live Feeds + Gmail IMAP -> Filter -> Telegram)
 
-Standalone automated job-alert pipeline built using **Red -> Green TDD**, running every **5 minutes** (`*/5 * * * *`) on GitHub Actions even when your laptop is shut down.
+Standalone automated job-alert pipeline built using **Red -> Green TDD**, running every **10 minutes on off-peak minutes** (`3,13,23,33,43,53 * * * *`) on GitHub Actions (avoiding `:00/:05/:15/:30` queue drops) even when your laptop is shut down.
 
 ## First-Mover Vacancy Sources
 1. **Real-Time Live Feeds (`src/realtime_feeds.py`, `--realtime`):**
@@ -11,8 +11,8 @@ Standalone automated job-alert pipeline built using **Red -> Green TDD**, runnin
    - Scans Glassdoor, LinkedIn, Indeed, Naukri, Internshala, Wellfound, and Hirist alert emails read-only (`BODY.PEEK[]`), deduplicated across sources.
 
 ## Filtering Rules
-- **Roles:** Flutter, Dart, React, Full-Stack, Frontend, Backend, Node.js, NestJS, TypeScript, Software Developer/Engineer, SDE, Mobile/Web Developer, Apprentice (`<= 2` years experience; excludes Senior/Lead/Manager/Sales/BPO).
-- **Locations:** `Ahmedabad`, `Gandhinagar`, `GIFT City` (all companies).
+- **Roles:** Flutter, Dart, React, Next.js, MERN, Full-Stack, Frontend, Backend, Node.js, NestJS, TypeScript, Software Developer/Engineer, SDE, AI Engineer/Developer, Forward Deployed Engineer, Python Developer, Mobile/Web Developer, Apprentice (`<= 2` years experience; excludes Senior/Lead/Manager/Sales/BPO).
+- **Locations:** `Ahmedabad`, `Gandhinagar` (including Unicode `Gāndhīnagar`), `GIFT City`, and `Remote` (India).
 - **Budget Restriction:** Strictly rejects any vacancy disclosing salary **below ₹25,000/month** (or `< 3.0 LPA`).
 
 ## Public-Repository Security Architecture
