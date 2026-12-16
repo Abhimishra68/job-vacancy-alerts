@@ -62,7 +62,7 @@ jobs:
           fi
 
       - name: Persist deduplication watermark
-        if: github.repository == 'Abhimishra68/job-vacancy-alerts' && github.ref == 'refs/heads/main'
+        if: always() && github.repository == 'Abhimishra68/job-vacancy-alerts' && github.ref == 'refs/heads/main'
         run: |
           if [ -n "$(git status --porcelain state/seen_jobs.json)" ]; then
             git config user.name "github-actions[bot]"

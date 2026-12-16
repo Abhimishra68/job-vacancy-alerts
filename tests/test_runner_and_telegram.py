@@ -114,3 +114,35 @@ def test_deduplicates_glassdoor_same_job_listing_id_with_different_tracking_para
     )
     assert canonical_vacancy_key(v1) == canonical_vacancy_key(v2)
 
+
+def test_send_telegram_message_retries_transient_connection_reset(monkeypatch):
+    import urllib.error
+    from src.telegram_notifier import send_telegram_message
+
+    calls = {"count": 0}
+
+    class FakeResp:
+        status = 200
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+
+    def flaky_urlopen(*args, **kwargs):
+        calls["count"] += 1
+        if calls["count"] < 3:
+            raise urllib.error.URLError(ConnectionResetError(104, "Connection reset by peer"))
+        return FakeResp()
+
+    monkeypatch.setattr("urllib.request.urlopen", flaky_urlopen)
+    v = Vacancy(
+        title="Full Stack Developer",
+        company="SalesUP",
+        location="Remote",
+        salary_text="₹30K - ₹40K",
+        apply_url="https://www.glassdoor.co.in/partner/jobListing.htm?jobListingId=900111",
+        source="glassdoor",
+    )
+    assert send_telegram_message(v, bot_token="12345:FAKE", chat_id="111", max_attempts=3, base_delay_sec=0.01) is True
+    assert calls["count"] == 3
+

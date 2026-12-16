@@ -1,6 +1,7 @@
 import argparse
 import os
 from pathlib import Path
+import time
 from typing import Callable, Iterable
 from src.config import CandidateProfile, load_profile_from_env
 from src.email_parser import parse_job_alert_email
@@ -41,21 +42,22 @@ def process_vacancies(
     skipped_duplicate = 0
     total_parsed = len(ordered)
 
-    for v in ordered:
-        decision = evaluate_vacancy(v, prof)
-        if not decision.matched:
-            rejected.append((v, decision.reject_reason or "Did not match"))
-            continue
-        if state_store.is_seen(v):
-            skipped_duplicate += 1
-            continue
-        ok = True if notify_fn is None else notify_fn(v)
-        if ok:
-            state_store.mark_seen(v)
-            matched_sent += 1
-            matched_vacancies.append(v)
-
-    state_store.save()
+    try:
+        for v in ordered:
+            decision = evaluate_vacancy(v, prof)
+            if not decision.matched:
+                rejected.append((v, decision.reject_reason or "Did not match"))
+                continue
+            if state_store.is_seen(v):
+                skipped_duplicate += 1
+                continue
+            ok = True if notify_fn is None else notify_fn(v)
+            if ok:
+                state_store.mark_seen(v)
+                matched_sent += 1
+                matched_vacancies.append(v)
+    finally:
+        state_store.save()
     return {
         "total_parsed": total_parsed,
         "matched_sent": matched_sent,
@@ -116,7 +118,10 @@ def main() -> None:
                 print("---")
                 print(format_telegram_message(v))
             return True
-        return send_telegram_message(v)
+        ok = send_telegram_message(v)
+        if ok:
+            time.sleep(0.35)
+        return ok
 
     realtime_vacancies: list[Vacancy] = []
     if use_realtime:
